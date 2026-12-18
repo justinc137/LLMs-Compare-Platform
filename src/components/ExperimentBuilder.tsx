@@ -1,17 +1,27 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { Play, Search, UploadCloud, FileText, CheckCircle2, AlertCircle, Plus, X, ListPlus, Loader2, Trash2 } from 'lucide-react';
 import { Experiment } from '../types';
+import { RegisteredMetric } from '../services/metricsApi';
 
 interface ExperimentBuilderProps {
   onRunBatch?: (exps: Partial<Experiment>[]) => void;
+  registeredMetrics?: RegisteredMetric[];
+  initialDataset?: string | null;
 }
 
 const COLORS = ['#3b82f6', '#22c55e', '#a855f7', '#f59e0b', '#ec4899', '#ef4444', '#06b6d4'];
 
-export function ExperimentBuilder({ onRunBatch }: ExperimentBuilderProps) {
+export function ExperimentBuilder({ onRunBatch, registeredMetrics = [], initialDataset }: ExperimentBuilderProps) {
   const [name, setName] = useState('');
   const [datasetSource, setDatasetSource] = useState<'hf' | 'local'>('hf');
-  const [dataset, setDataset] = useState('HuggingFaceH4/instruction-dataset');
+  const [dataset, setDataset] = useState(initialDataset || 'HuggingFaceH4/instruction-dataset');
+
+  useEffect(() => {
+    if (initialDataset) {
+      setDatasetSource('hf');
+      setDataset(initialDataset);
+    }
+  }, [initialDataset]);
   const [localFile, setLocalFile] = useState<File | null>(null);
   const [csvColumns, setCsvColumns] = useState<string[]>([]);
   const [csvError, setCsvError] = useState<string>('');
@@ -26,16 +36,28 @@ export function ExperimentBuilder({ onRunBatch }: ExperimentBuilderProps) {
   const [isProcessing, setIsProcessing] = useState(false);
   const [processingIndex, setProcessingIndex] = useState(-1);
 
-  const metricsList = [
-    { id: 'accuracy', name: 'Accuracy', tag: 'Standard', desc: 'Exact match or semantic categorical accuracy' },
-    { id: 'bleu', name: 'BLEU (1-4)', tag: 'Advanced NLP', desc: 'Modified n-gram precision with brevity penalty for generated text' },
-    { id: 'rouge', name: 'ROUGE (L/1/2)', tag: 'Advanced NLP', desc: 'Recall-oriented longest common subsequence & n-gram overlap' },
-    { id: 'meteor', name: 'METEOR', tag: 'Advanced NLP', desc: 'Harmonic mean of precision/recall with stemming and chunk penalty' },
-    { id: 'bertscore', name: 'BERTScore', tag: 'Embedding AI', desc: 'Contextual token embedding cosine similarity & semantic match' },
-    { id: 'relevance', name: 'Relevance', tag: 'Heuristic', desc: 'Contextual relevance of response to prompt' },
-    { id: 'fluency', name: 'Fluency', tag: 'Linguistic', desc: 'Grammar, sentence structure, and readability' },
-    { id: 'custom', name: 'Custom AI Grader', tag: 'User-Defined', desc: 'Injected Python evaluation function or custom rubric' },
-  ];
+  const metricsList = useMemo(() => {
+    const baseMetrics = [
+      { id: 'accuracy', name: 'Accuracy', tag: 'Standard', desc: 'Exact match or semantic categorical accuracy' },
+      { id: 'bleu', name: 'BLEU (1-4)', tag: 'Advanced NLP', desc: 'Modified n-gram precision with brevity penalty for generated text' },
+      { id: 'rouge', name: 'ROUGE (L/1/2)', tag: 'Advanced NLP', desc: 'Recall-oriented longest common subsequence & n-gram overlap' },
+      { id: 'meteor', name: 'METEOR', tag: 'Advanced NLP', desc: 'Harmonic mean of precision/recall with stemming and chunk penalty' },
+      { id: 'bertscore', name: 'BERTScore', tag: 'Embedding AI', desc: 'Contextual token embedding cosine similarity & semantic match' },
+      { id: 'relevance', name: 'Relevance', tag: 'Heuristic', desc: 'Contextual relevance of response to prompt' },
+      { id: 'fluency', name: 'Fluency', tag: 'Linguistic', desc: 'Grammar, sentence structure, and readability' },
+      { id: 'custom', name: 'Custom AI Grader', tag: 'User-Defined', desc: 'Injected Python evaluation function or custom rubric' },
+    ];
+    const baseIds = new Set(baseMetrics.map((m) => m.id));
+    const customEntries = registeredMetrics
+      .filter((m) => !m.is_builtin && !baseIds.has(m.name))
+      .map((m) => ({
+        id: m.name,
+        name: m.name,
+        tag: 'Custom Python',
+        desc: m.description || 'Registered Python scoring function',
+      }));
+    return [...baseMetrics, ...customEntries];
+  }, [registeredMetrics]);
 
   const handleToggleMetric = (id: string) => {
     setSelectedMetrics(prev => 

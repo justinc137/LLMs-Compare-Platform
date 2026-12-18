@@ -1,17 +1,22 @@
 import React from 'react';
-import { Activity, FlaskConical, Database, FileCode2, Settings, FileDown } from 'lucide-react';
+import { Activity, FlaskConical, Database, Settings, Code2, FileDown } from 'lucide-react';
+
+import { HFDatasetSummary } from '../services/datasetsApi';
 
 interface SidebarProps {
   activeTab: string;
   setActiveTab: (tab: string) => void;
+  savedDatasets?: HFDatasetSummary[];
+  onSelectDataset?: (datasetId: string) => void;
 }
 
-export function Sidebar({ activeTab, setActiveTab }: SidebarProps) {
+export function Sidebar({ activeTab, setActiveTab, savedDatasets = [], onSelectDataset }: SidebarProps) {
   const navItems = [
     { id: 'dashboard', label: 'Dashboard', icon: Activity },
     { id: 'experiments', label: 'Experiments', icon: FlaskConical },
+    { id: 'metrics', label: 'Metrics Engine', icon: Code2 },
     { id: 'datasets', label: 'HF Datasets', icon: Database },
-    { id: 'python', label: 'Python SDK & Export', icon: FileCode2 },
+    { id: 'python', label: 'Export Data', icon: FileDown },
   ];
 
   return (
@@ -42,14 +47,30 @@ export function Sidebar({ activeTab, setActiveTab }: SidebarProps) {
         <div>
           <h3 className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-3">Datasets</h3>
           <div className="space-y-1">
-            <div className="flex items-center justify-between text-xs p-2 hover:bg-gray-800 rounded transition-colors cursor-pointer text-gray-400">
-              <span className="truncate">hf:squad_v2</span>
-              <span className="text-[9px] text-gray-500">12.4k</span>
-            </div>
-            <div className="flex items-center justify-between text-xs p-2 hover:bg-gray-800 rounded transition-colors cursor-pointer text-gray-400">
-              <span className="truncate">hf:truthful_qa</span>
-              <span className="text-[9px] text-gray-600">817</span>
-            </div>
+            {savedDatasets.length === 0 ? (
+              <div className="text-[11px] text-gray-600 px-2 py-1">No saved datasets</div>
+            ) : (
+              savedDatasets.slice(0, 6).map((ds) => {
+                const count = ds.num_rows
+                  ? ds.num_rows >= 1000
+                    ? `${(ds.num_rows / 1000).toFixed(1)}k`
+                    : String(ds.num_rows)
+                  : ds.downloads >= 1000
+                  ? `${(ds.downloads / 1000).toFixed(0)}k`
+                  : '';
+                return (
+                  <div
+                    key={ds.id}
+                    onClick={() => onSelectDataset?.(ds.id)}
+                    title={ds.id}
+                    className="flex items-center justify-between gap-2 text-xs p-2 hover:bg-gray-800 rounded transition-colors cursor-pointer text-gray-400 hover:text-white"
+                  >
+                    <span className="truncate font-mono text-[11px]">{ds.id.split('/').pop()}</span>
+                    {count && <span className="text-[9px] font-mono text-gray-500 shrink-0">{count}</span>}
+                  </div>
+                );
+              })
+            )}
           </div>
         </div>
       </div>

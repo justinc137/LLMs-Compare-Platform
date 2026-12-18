@@ -1,0 +1,28 @@
+[
+  {
+    "id": "rajpurkar/squad_v2",
+    "description": "Stanford Question Answering Dataset v2 (extractive QA with unanswerable questions).",
+    "downloads": 0,
+    "likes": 0,
+    "tags": [
+      "question-answering",
+      "english"
+    ],
+    "config": "squad_v2",
+    "split": "validation",
+    "num_rows": 11873
+  },
+  {
+    "id": "truthfulqa/truthful_qa",
+    "description": "Benchmark evaluating truthfulness of language model answers across 38 categories.",
+    "downloads": 0,
+    "likes": 0,
+    "tags": [
+      "truthfulness",
+      "generation"
+    ],
+    "config": "generation",
+    "split": "validation",
+    "num_rows": 817
+  }
+]

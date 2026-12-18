@@ -1,0 +1,41 @@
+[
+  {
+    "name": "semantic_lexical_hybrid",
+    "description": "Balanced composite of BERTScore (40%), METEOR (30%), and ROUGE-L (30%).",
+    "tags": [
+      "hybrid",
+      "recommended",
+      "semantic"
+    ],
+    "threshold": 0.65,
+    "code": "def custom_metric(output: str, reference: str) -> dict:\n    \"\"\"Blend semantic similarity (BERTScore) with recall-weighted overlap.\"\"\"\n    if not output or not reference:\n        return {\"score\": 0.0, \"bertscore\": 0.0, \"meteor\": 0.0, \"rougeL\": 0.0}\n\n    bert_f1 = calculate_bertscore(output, reference)[\"f1\"]\n    meteor = calculate_meteor(output, reference, alpha=0.9, beta=3.0)\n    rouge_l = calculate_rouge(output, reference, rouge_type=\"rougeL\")[\"f1\"]\n    score = 0.40 * bert_f1 + 0.30 * meteor + 0.30 * rouge_l\n\n    return {\n        \"score\": round(score, 4),\n        \"bertscore\": bert_f1,\n        \"meteor\": meteor,\n        \"rougeL\": rouge_l,\n    }",
+    "created_at": "2026-12-18T18:59:47.791195+00:00",
+    "updated_at": "2026-12-18T18:59:47.791195+00:00"
+  },
+  {
+    "name": "keyword_coverage",
+    "description": "Measures proportion of unique content words from the reference present in the output.",
+    "tags": [
+      "grounding",
+      "recall",
+      "keywords"
+    ],
+    "threshold": 0.6,
+    "code": "def custom_metric(output: str, reference: str) -> dict:\n    \"\"\"Check how thoroughly the output covers key reference terms.\"\"\"\n    stopwords = {\"the\", \"a\", \"an\", \"is\", \"are\", \"was\", \"were\", \"in\", \"on\", \"of\", \"to\", \"and\", \"or\", \"for\", \"with\", \"over\"}\n    ref_words = {w for w in tokenize(reference) if w not in stopwords and len(w) > 2}\n    if not ref_words:\n        return {\"score\": 1.0, \"matched\": 0, \"total\": 0}\n    out_words = set(tokenize(output))\n    matched = ref_words & out_words\n    score = len(matched) / len(ref_words)\n    return {\n        \"score\": round(score, 4),\n        \"matched\": len(matched),\n        \"total\": len(ref_words),\n    }",
+    "created_at": "2026-12-18T18:59:47.792735+00:00",
+    "updated_at": "2026-12-18T18:59:47.792735+00:00"
+  },
+  {
+    "name": "conciseness_ratio",
+    "description": "Lambda-style penalty rewarding outputs close to reference length without verbosity.",
+    "tags": [
+      "lambda",
+      "length",
+      "brevity"
+    ],
+    "threshold": 0.7,
+    "code": "lambda output, reference: round(\n    (min(len(tokenize(output)), len(tokenize(reference))) /\n     max(1, max(len(tokenize(output)), len(tokenize(reference))))),\n    4\n) if output and reference else 0.0",
+    "created_at": "2026-12-18T18:59:47.793338+00:00",
+    "updated_at": "2026-12-18T18:59:47.793338+00:00"
+  }
+]
