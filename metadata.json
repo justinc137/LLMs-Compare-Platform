@@ -1,0 +1,6 @@
+{
+  "name": "LLMEval UI",
+  "description": "Lightweight evaluation framework UI for LLM outputs with Hugging Face integration and Python export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
